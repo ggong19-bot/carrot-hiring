@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>관리자 - 당근 구인</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif; background: #f3f4f6; color: #222; }
+  body { min-height: 100vh; padding-bottom: 40px; }
+
+  /* 잠금 화면 */
+  .lock-overlay {
+    position: fixed; inset: 0;
+    background: linear-gradient(135deg, #FF6F0F 0%, #FF9F4A 100%);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000;
+  }
+  .lock-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 36px 28px;
+    width: 320px;
+    text-align: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+  }
+  .lock-card .icon { font-size: 36px; margin-bottom: 8px; }
+  .lock-card h2 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+  .lock-card p { font-size: 13px; color: #6b7280; margin-bottom: 22px; }
+  .lock-card input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    margin-bottom: 12px;
+  }
+  .lock-card input:focus { outline: none; border-color: #FF6F0F; }
+  .lock-card button {
+    width: 100%;
+    padding: 12px;
+    background: #FF6F0F;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .lock-card button:disabled { background: #ccc; cursor: not-allowed; }
+  .lock-error { color: #DC2626; font-size: 12px; margin-top: 8px; min-height: 16px; }
+
+  /* 메인 */
+  .topbar {
+    background: #fff;
+    padding: 16px 24px;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .topbar h1 { font-size: 18px; font-weight: 800; }
+  .topbar h1 span { color: #FF6F0F; }
+  .topbar .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #444;
+    font-family: inherit;
+  }
+  .btn:hover { background: #f9fafb; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.primary { background: #FF6F0F; color: #fff; border-color: #FF6F0F; }
+  .btn.primary:hover { background: #E65A00; }
+  .btn.danger { color: #DC2626; }
+  .btn.danger:hover { background: #FEF2F2; }
+
+  .container { max-width: 1280px; margin: 0 auto; padding: 24px; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .stat {
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .stat .label { font-size: 12px; color: #6b7280; font-weight: 600; }
+  .stat .value { font-size: 28px; font-weight: 800; margin-top: 4px; }
+  .stat.orange .value { color: #FF6F0F; }
+  .stat.green .value { color: #16A34A; }
+  .stat.red .value { color: #DC2626; }
+
+  .filterbar {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .filterbar label { font-size: 13px; font-weight: 700; color: #444; }
+  .filterbar input, .filterbar select {
+    padding: 8px 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .filterbar input:focus, .filterbar select:focus { outline: none; border-color: #FF6F0F; }
+
+  .section-title {
+    font-size: 15px;
+    font-weight: 800;
+    margin: 4px 4px 12px;
+    color: #1f2937;
+  }
+  .section-title small { font-weight: 500; color: #6b7280; margin-left: 8px; font-size: 12px; }
+
+  .factories {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .factory {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px;
+    border-top: 4px solid #FF6F0F;
+    min-height: 180px;
+  }
+  .factory.f1 { border-top-color: #FF6F0F; }
+  .factory.f2 { border-top-color: #F59E0B; }
+  .factory.f3 { border-top-color: #10B981; }
+  .factory.f4 { border-top-color: #3B82F6; }
+  .factory.f5 { border-top-color: #8B5CF6; }
+  .factory.unassigned { border-top-color: #9CA3AF; background: #F9FAFB; }
+
+  .factory .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .factory .name { font-size: 14px; font-weight: 800; }
+  .factory .count {
+    font-size: 12px;
+    background: #F3F4F6;
+    color: #374151;
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-weight: 700;
+  }
+  .factory.f1 .count { background: #FFEEDD; color: #B8501C; }
+  .factory.f2 .count { background: #FEF3C7; color: #92400E; }
+  .factory.f3 .count { background: #D1FAE5; color: #065F46; }
+  .factory.f4 .count { background: #DBEAFE; color: #1E40AF; }
+  .factory.f5 .count { background: #EDE9FE; color: #5B21B6; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    background: #F9FAFB;
+    border: 1px solid #E5E7EB;
+    padding: 5px 9px;
+    border-radius: 14px;
+    font-size: 12px;
+    color: #374151;
+    font-weight: 600;
+  }
+  .empty-msg { font-size: 12px; color: #9CA3AF; padding: 8px 0; }
+
+  .table-wrap {
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    background: #F9FAFB;
+    padding: 12px 14px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    color: #6b7280;
+    border-bottom: 1px solid #e5e7eb;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  tbody td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 14px;
+    vertical-align: middle;
+  }
+  tbody tr:hover { background: #FFFBF7; }
+  tbody tr:last-child td { border-bottom: none; }
+  .gender-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .gender-badge.m { background: #DBEAFE; color: #1E40AF; }
+  .gender-badge.f { background: #FCE7F3; color: #9D174D; }
+
+  .factory-select {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    font-size: 13px;
+    background: #fff;
+    cursor: pointer;
+    font-family: inherit;
+    min-width: 110px;
+  }
+  .factory-select:focus { outline: none; border-color: #FF6F0F; }
+  .factory-select:disabled { opacity: 0.5; }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    color: #DC2626;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-family: inherit;
+  }
+  .delete-btn:hover { background: #FEF2F2; }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #9CA3AF;
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 10px; }
+
+  .phone-cell {
+    font-size: 13px;
+    color: #4B5563;
+    font-feature-settings: "tnum";
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%);
+    background: #1F2937;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 500;
+  }
+  .toast.show { opacity: 1; }
+  .toast.error { background: #DC2626; }
+
+  .loading-overlay {
+    position: fixed; inset: 0;
+    background: rgba(255,255,255,0.7);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+  }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid #FFE4D2;
+    border-top-color: #FF6F0F;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 캡처용 (화면에서는 숨김) */
+  #captureRoot {
+    position: fixed;
+    left: -10000px;
+    top: 0;
+    width: 1100px;
+    background: #fff;
+    padding: 40px;
+    font-family: inherit;
+    color: #111;
+  }
+  #captureRoot .cap-header {
+    border-bottom: 3px solid #FF6F0F;
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+    display: flex; justify-content: space-between; align-items: flex-end;
+  }
+  #captureRoot .cap-title { font-size: 26px; font-weight: 800; }
+  #captureRoot .cap-title small { font-size: 14px; font-weight: 500; color: #FF6F0F; margin-left: 12px; }
+  #captureRoot .cap-meta { font-size: 13px; color: #6b7280; text-align: right; line-height: 1.6; }
+  #captureRoot .cap-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  #captureRoot .cap-factory {
+    border: 1.5px solid #E5E7EB;
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: #fff;
+  }
+  #captureRoot .cap-factory .head {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid #F3F4F6;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+  #captureRoot .cap-factory .name { font-size: 16px; font-weight: 800; }
+  #captureRoot .cap-factory.f1 .name::before,
+  #captureRoot .cap-factory.f2 .name::before,
+  #captureRoot .cap-factory.f3 .name::before,
+  #captureRoot .cap-factory.f4 .name::before,
+  #captureRoot .cap-factory.f5 .name::before,
+  #captureRoot .cap-factory.unassigned .name::before {
+    content: ''; display: inline-block; width: 4px; height: 16px;
+    margin-right: 8px; vertical-align: -3px; border-radius: 2px;
+  }
+  #captureRoot .cap-factory.f1 .name::before { background: #FF6F0F; }
+  #captureRoot .cap-factory.f2 .name::before { background: #F59E0B; }
+  #captureRoot .cap-factory.f3 .name::before { background: #10B981; }
+  #captureRoot .cap-factory.f4 .name::before { background: #3B82F6; }
+  #captureRoot .cap-factory.f5 .name::before { background: #8B5CF6; }
+  #captureRoot .cap-factory.unassigned .name::before { background: #9CA3AF; }
+  #captureRoot .cap-factory.unassigned { background: #FFFBEB; border-color: #FDE68A; }
+  #captureRoot .cap-factory .count { font-size: 13px; color: #6b7280; font-weight: 700; }
+  #captureRoot .cap-factory .count strong { color: #111; font-size: 18px; }
+  #captureRoot .cap-factory ol { list-style: none; counter-reset: item; }
+  #captureRoot .cap-factory li {
+    counter-increment: item;
+    display: grid;
+    grid-template-columns: 28px 90px 1fr;
+    gap: 10px;
+    padding: 5px 0;
+    border-bottom: 1px dashed #F3F4F6;
+    font-size: 14px;
+    align-items: center;
+  }
+  #captureRoot .cap-factory li:last-child { border-bottom: none; }
+  #captureRoot .cap-factory li::before {
+    content: counter(item); color: #9CA3AF; font-weight: 600; font-size: 12px; text-align: center;
+  }
+  #captureRoot .cap-factory li .nm { font-weight: 700; }
+  #captureRoot .cap-factory li .ph { font-feature-settings: "tnum"; color: #4B5563; font-size: 13px; }
+  #captureRoot .cap-factory .empty { color: #9CA3AF; font-size: 13px; text-align: center; padding: 12px 0; }
+  #captureRoot .cap-footer {
+    margin-top: 18px; padding-top: 12px;
+    border-top: 1px solid #E5E7EB;
+    font-size: 12px; color: #9CA3AF; text-align: right;
+  }
+
+  @media (max-width: 900px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .factories { grid-template-columns: repeat(2, 1fr); }
+    .table-wrap { overflow-x: auto; }
+    table { min-width: 800px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 잠금 화면 -->
+<div class="lock-overlay" id="lockOverlay">
+  <div class="lock-card">
+    <div class="icon">🔒</div>
+    <h2>관리자 로그인</h2>
+    <p>관리자 비밀번호를 입력해주세요</p>
+    <form id="lockForm">
+      <input type="password" id="lockInput" placeholder="비밀번호" autocomplete="current-password" autofocus>
+      <button type="submit" id="lockBtn">로그인</button>
+      <div class="lock-error" id="lockError"></div>
+    </form>
+  </div>
+</div>
+
+<!-- 메인 -->
+<div id="mainView" style="display:none;">
+  <div class="topbar">
+    <h1>🥕 당근 구인 <span>관리자</span></h1>
+    <div class="actions">
+      <button class="btn" id="refreshBtn">↻ 새로고침</button>
+      <button class="btn" id="exportAllBtn">전체 CSV</button>
+      <button class="btn" id="exportPlanBtn">배치표 엑셀</button>
+      <button class="btn primary" id="exportImgBtn">📷 배치표 이미지</button>
+      <button class="btn danger" id="logoutBtn">로그아웃</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="stats">
+      <div class="stat"><div class="label">총 신청자</div><div class="value" id="statTotal">0</div></div>
+      <div class="stat orange"><div class="label">미배치</div><div class="value" id="statPending">0</div></div>
+      <div class="stat green"><div class="label">배치 완료</div><div class="value" id="statAssigned">0</div></div>
+      <div class="stat"><div class="label">조회 일자 신청</div><div class="value" id="statToday">0</div></div>
+    </div>
+
+    <div class="filterbar">
+      <label>📅 날짜</label>
+      <input type="date" id="filterDate">
+      <button class="btn" id="filterAllBtn">전체 보기</button>
+      <label style="margin-left:auto;">검색</label>
+      <input type="text" id="filterSearch" placeholder="이름/지역">
+    </div>
+
+    <div class="section-title">공장 배치 현황 <small id="placementSubtitle">조회 일자 기준</small></div>
+    <div class="factories" id="factoriesView"></div>
+
+    <div class="section-title">신청자 목록 <small id="listSubtitle"></small></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>이름</th>
+            <th>휴대폰</th>
+            <th>성별</th>
+            <th>나이</th>
+            <th>거주지역</th>
+            <th>신청 날짜</th>
+            <th>접수 시각</th>
+            <th>배치 공장</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        <div class="icon">📭</div>
+        <div>해당 조건의 신청자가 없습니다.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 캡처용 -->
+<div id="captureRoot"></div>
+
+<!-- 로딩 -->
+<div class="loading-overlay" id="loadingOverlay" style="display:none;">
+  <div class="spinner"></div>
+</div>
+
+<!-- 토스트 -->
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  // ⚠ 본인의 Apps Script 웹앱 URL
+  const API_URL = 'https://script.google.com/macros/s/AKfycby-lwx6cTQGD2Htm6QxrlVdXq4VPFADv74RsTPOY0BH6n06wUwDNhWTpRnJjKsdmJp7/exec';
+
+  const FACTORIES = [
+    { key: '1공장', cls: 'f1' },
+    { key: '2공장', cls: 'f2' },
+    { key: '3공장', cls: 'f3' },
+    { key: '소포장실', cls: 'f4' },
+    { key: 'opp실', cls: 'f5' }
+  ];
+
+  let password = sessionStorage.getItem('carrot_admin_pw') || '';
+  let allItems = [];
+  let viewMode = 'date';
+
+  // === 유틸 ===
+  function fmtDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  function fmtDateKo(s) {
+    const d = parseAnyDate(s);
+    if (!d) return s || '';
+    const dow = ['일','월','화','수','목','금','토'][d.getDay()];
+    return `${d.getMonth()+1}/${d.getDate()} (${dow})`;
+  }
+  function fmtDateKoFull(s) {
+    const d = (typeof s === 'string') ? parseAnyDate(s) : s;
+    if (!d) return '';
+    const dow = ['일','월','화','수','목','금','토'][d.getDay()];
+    return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${dow})`;
+  }
+  function parseAnyDate(s) {
+    if (!s) return null;
+    if (s instanceof Date) return s;
+    // yyyy-mm-dd
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return new Date(s + 'T00:00:00');
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function toIsoDate(s) {
+    const d = parseAnyDate(s);
+    return d ? fmtDate(d) : '';
+  }
+  function fmtTime(s) {
+    const d = parseAnyDate(s);
+    if (!d) return '';
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    const h = String(d.getHours()).padStart(2,'0');
+    const mi = String(d.getMinutes()).padStart(2,'0');
+    return `${m}/${day} ${h}:${mi}`;
+  }
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function showLoading(on) {
+    document.getElementById('loadingOverlay').style.display = on ? 'flex' : 'none';
+  }
+  function toast(msg, isError) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.toggle('error', !!isError);
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // === API ===
+  async function apiList() {
+    const url = API_URL + '?action=list&password=' + encodeURIComponent(password);
+    const res = await fetch(url);
+    return res.json();
+  }
+  async function apiAssign(id, factory) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'assign', id, factory, password })
+    });
+    return res.json();
+  }
+  async function apiDelete(id) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'delete', id, password })
+    });
+    return res.json();
+  }
+
+  // === 잠금 화면 ===
+  const lockForm = document.getElementById('lockForm');
+  const lockInput = document.getElementById('lockInput');
+  const lockBtn = document.getElementById('lockBtn');
+  const lockError = document.getElementById('lockError');
+
+  lockForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pw = lockInput.value;
+    if (!pw) return;
+    lockBtn.disabled = true;
+    lockBtn.textContent = '확인 중...';
+    lockError.textContent = '';
+    password = pw;
+    try {
+      const j = await apiList();
+      if (j.ok) {
+        sessionStorage.setItem('carrot_admin_pw', pw);
+        allItems 

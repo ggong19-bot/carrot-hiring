@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>포장 알바 신청 | 당근 구인</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif; background: #fafafa; color: #222; }
+  body { min-height: 100vh; padding: 0 0 80px; }
+
+  .header {
+    background: #FF6F0F;
+    color: #fff;
+    padding: 24px 20px 28px;
+    text-align: center;
+  }
+  .header .logo { font-size: 13px; font-weight: 700; letter-spacing: 1px; opacity: 0.9; }
+  .header h1 { font-size: 22px; font-weight: 800; margin-top: 6px; }
+  .header p { font-size: 13px; margin-top: 6px; opacity: 0.92; }
+
+  .container { max-width: 520px; margin: 0 auto; padding: 20px; }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+
+  .field { margin-bottom: 18px; }
+  .field:last-child { margin-bottom: 0; }
+  .label { display: block; font-size: 14px; font-weight: 700; color: #333; margin-bottom: 8px; }
+  .label .req { color: #FF6F0F; margin-left: 2px; }
+  .hint { font-size: 12px; color: #888; margin-top: 6px; }
+
+  input[type=text], input[type=tel], input[type=number], input[type=date], select {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1.5px solid #e6e6e6;
+    border-radius: 10px;
+    font-size: 16px;
+    background: #fff;
+    color: #222;
+    font-family: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input:focus, select:focus { outline: none; border-color: #FF6F0F; }
+
+  select {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5'><polyline points='6 9 12 15 18 9'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 38px;
+  }
+
+  .gender-group { display: flex; gap: 10px; }
+  .gender-option { flex: 1; position: relative; }
+  .gender-option input { position: absolute; opacity: 0; pointer-events: none; }
+  .gender-option label {
+    display: block;
+    text-align: center;
+    padding: 13px;
+    border: 1.5px solid #e6e6e6;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #555;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .gender-option input:checked + label {
+    border-color: #FF6F0F;
+    background: #FFF5EC;
+    color: #FF6F0F;
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 16px;
+    background: #FF6F0F;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 4px;
+    font-family: inherit;
+  }
+  .submit-btn:active { background: #E65A00; }
+  .submit-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+  .info-box {
+    background: #FFF5EC;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 13px;
+    color: #B8501C;
+    line-height: 1.55;
+    margin-bottom: 14px;
+  }
+  .info-box strong { color: #FF6F0F; }
+
+  .done {
+    text-align: center;
+    padding: 60px 24px;
+  }
+  .done .check {
+    width: 72px; height: 72px;
+    background: #FF6F0F;
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    font-size: 38px;
+  }
+  .done h2 { font-size: 22px; font-weight: 800; margin-bottom: 10px; }
+  .done p { font-size: 15px; color: #666; line-height: 1.6; }
+  .done .summary {
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px;
+    margin-top: 24px;
+    text-align: left;
+    font-size: 14px;
+  }
+  .done .summary .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #eee; }
+  .done .summary .row:last-child { border-bottom: none; }
+  .done .summary .row span:first-child { color: #888; }
+  .done .summary .row span:last-child { font-weight: 600; }
+  .done .new-btn {
+    margin-top: 24px;
+    color: #FF6F0F;
+    background: none;
+    border: none;
+    font-size: 14px;
+    text-decoration: underline;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .error-msg {
+    color: #E04040;
+    font-size: 12px;
+    margin-top: 6px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  .alert-banner {
+    background: #FEE;
+    color: #C00;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 12px;
+    display: none;
+  }
+  .alert-banner.show { display: block; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">🥕 당근 구인</div>
+  <h1>포장 알바 신청</h1>
+  <p>아래 정보를 입력해 주세요</p>
+</div>
+
+<div class="container">
+
+  <div id="formView">
+    <div class="info-box">
+      📅 <strong>신청 가능 일자</strong>는 <strong id="minDateText"></strong>부터입니다.<br>
+      당일·익일 신청은 받지 않아요.
+    </div>
+    <div class="alert-banner" id="errorBanner"></div>
+
+    <form id="applyForm" class="card" novalidate>
+      <div class="field">
+        <label class="label" for="name">이름 <span class="req">*</span></label>
+        <input type="text" id="name" name="name" placeholder="홍길동" required>
+        <div class="error-msg" data-for="name">이름을 입력해 주세요.</div>
+      </div>
+
+      <div class="field">
+        <label class="label">성별 <span class="req">*</span></label>
+        <div class="gender-group">
+          <div class="gender-option">
+            <input type="radio" id="genderM" name="gender" value="남" required>
+            <label for="genderM">남</label>
+          </div>
+          <div class="gender-option">
+            <input type="radio" id="genderF" name="gender" value="여" required>
+            <label for="genderF">여</label>
+          </div>
+        </div>
+        <div class="error-msg" data-for="gender">성별을 선택해 주세요.</div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="birthYear">출생연도 <span class="req">*</span></label>
+        <select id="birthYear" name="birthYear" required>
+          <option value="">선택해 주세요</option>
+        </select>
+        <div class="error-msg" data-for="birthYear">출생연도를 선택해 주세요.</div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="phone">휴대폰 번호 <span class="req">*</span></label>
+        <input type="tel" id="phone" name="phone" placeholder="010-1234-5678" inputmode="numeric" maxlength="13" required>
+        <div class="hint">출근 안내 문자가 발송됩니다</div>
+        <div class="error-msg" data-for="phone">올바른 휴대폰 번호를 입력해 주세요.</div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="region">거주지역 <span class="req">*</span></label>
+        <select id="region" name="region" required>
+          <option value="">선택해 주세요</option>
+          <option>서울</option>
+          <option>경기 (성남/수원/용인)</option>
+          <option>경기 (안양/광명/시흥)</option>
+          <option>경기 (안산/화성)</option>
+          <option>경기 (의정부/고양/파주)</option>
+          <option>인천</option>
+          <option>충남 (천안/아산)</option>
+          <option>충북 (청주)</option>
+          <option>대전</option>
+          <option>세종</option>
+          <option>강원</option>
+          <option>전북</option>
+          <option>전남/광주</option>
+          <option>경북/대구</option>
+          <option>경남/부산</option>
+          <option>울산</option>
+          <option>제주</option>
+          <option>기타</option>
+        </select>
+        <div class="error-msg" data-for="region">거주지역을 선택해 주세요.</div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="workDate">신청 날짜 <span class="req">*</span></label>
+        <input type="date" id="workDate" name="workDate" required>
+        <div class="hint">달력에서 일하고 싶은 날짜를 선택하세요</div>
+        <div class="error-msg" data-for="workDate">신청 가능한 날짜를 선택해 주세요.</div>
+      </div>
+
+      <button type="submit" class="submit-btn" id="submitBtn">신청하기</button>
+    </form>
+  </div>
+
+  <div id="doneView" style="display:none;">
+    <div class="card done">
+      <div class="check">✓</div>
+      <h2>신청이 완료되었습니다</h2>
+      <p>관리자가 확인 후 배치해 드려요.<br>출근 전날 안내 문자가 발송됩니다.</p>
+      <div class="summary" id="doneSummary"></div>
+      <button class="new-btn" id="newApplyBtn">다른 사람 신청하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ⚠ 여기에 본인의 Apps Script 웹앱 URL을 넣으세요
+  const API_URL = 'https://script.google.com/macros/s/AKfycby-lwx6cTQGD2Htm6QxrlVdXq4VPFADv74RsTPOY0BH6n06wUwDNhWTpRnJjKsdmJp7/exec';
+
+  // 출생연도 옵션
+  const yearSelect = document.getElementById('birthYear');
+  const thisYear = new Date().getFullYear();
+  for (let y = thisYear - 18; y >= thisYear - 70; y--) {
+    const opt = document.createElement('option');
+    opt.value = y;
+    opt.textContent = y + '년생';
+    yearSelect.appendChild(opt);
+  }
+
+  // 신청 가능한 최소 날짜 = 오늘 + 3일
+  function getMinDate() {
+    const d = new Date();
+    d.setHours(0,0,0,0);
+    d.setDate(d.getDate() + 3);
+    return d;
+  }
+  function fmtDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  function fmtDateKo(d) {
+    const y = d.getFullYear();
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
+    const dow = ['일','월','화','수','목','금','토'][d.getDay()];
+    return `${y}년 ${m}월 ${day}일 (${dow})`;
+  }
+
+  const minDate = getMinDate();
+  const dateInput = document.getElementById('workDate');
+  dateInput.min = fmtDate(minDate);
+  const maxDate = new Date();
+  maxDate.setDate(maxDate.getDate() + 90);
+  dateInput.max = fmtDate(maxDate);
+  document.getElementById('minDateText').textContent = fmtDateKo(minDate);
+
+  // 휴대폰 자동 포맷팅
+  const phoneInput = document.getElementById('phone');
+  phoneInput.addEventListener('input', function() {
+    let v = this.value.replace(/[^\d]/g, '').slice(0, 11);
+    if (v.length >= 8) {
+      this.value = v.slice(0,3) + '-' + v.slice(3,7) + '-' + v.slice(7);
+    } else if (v.length >= 4) {
+      this.value = v.slice(0,3) + '-' + v.slice(3);
+    } else {
+      this.value = v;
+    }
+  });
+  function isValidPhone(s) {
+    const digits = s.replace(/[^\d]/g, '');
+    return /^01[016789]\d{7,8}$/.test(digits);
+  }
+
+  function showErr(name) {
+    const el = document.querySelector(`.error-msg[data-for="${name}"]`);
+    if (el) el.classList.add('show');
+  }
+  function showBanner(msg) {
+    const b = document.getElementById('errorBanner');
+    b.textContent = msg;
+    b.classList.add('show');
+    setTimeout(() => b.classList.remove('show'), 5000);
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  const form = document.getElementById('applyForm');
+  const submitBtn = document.getElementById('submitBtn');
+
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    document.querySelectorAll('.error-msg').forEach(el => el.classList.remove('show'));
+
+    const data = {
+      action: 'submit',
+      name: document.getElementById('name').value.trim(),
+      gender: (form.gender && form.gender.value) || '',
+      birthYear: document.getElementById('birthYear').value,
+      phone: document.getElementById('phone').value.trim(),
+      region: document.getElementById('region').value,
+      workDate: document.getElementById('workDate').value
+    };
+
+    let ok = true;
+    if (!data.name) { showErr('name'); ok = false; }
+    if (!data.gender) { showErr('gender'); ok = false; }
+    if (!data.birthYear) { showErr('birthYear'); ok = false; }
+    if (!data.phone || !isValidPhone(data.phone)) { showErr('phon
